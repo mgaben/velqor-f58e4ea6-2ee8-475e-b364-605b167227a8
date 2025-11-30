@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 from datetime import datetime
 
@@ -10,8 +10,7 @@ class GenreBase(BaseModel):
 class Genre(GenreBase):
     id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CastMember(BaseModel):
@@ -20,8 +19,7 @@ class CastMember(BaseModel):
     character_name: Optional[str] = None
     cast_order: Optional[int] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MovieBase(BaseModel):
@@ -39,8 +37,7 @@ class Movie(MovieBase):
     cast: List[CastMember] = []
     created_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class MovieDetail(Movie):
@@ -64,8 +61,7 @@ class Rating(RatingBase):
     movie_id: int
     timestamp: Optional[int] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class RatingCreate(RatingBase):

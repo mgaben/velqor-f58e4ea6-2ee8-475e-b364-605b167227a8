@@ -6,14 +6,15 @@ Gracefully falls back if Redis is unavailable.
 """
 
 from typing import Optional
+
 from app.utils.logger import setup_logger
 from config.settings import (
-    ENABLE_SEMANTIC_CACHE,
-    REDIS_URL,
     CACHE_TTL,
-    SEMANTIC_SIMILARITY_THRESHOLD,
+    ENABLE_SEMANTIC_CACHE,
     LLM_PROVIDER,
-    OPENAI_API_KEY
+    OPENAI_API_KEY,
+    REDIS_URL,
+    SEMANTIC_SIMILARITY_THRESHOLD,
 )
 
 logger = setup_logger(__name__)
@@ -38,7 +39,9 @@ def setup_semantic_cache() -> Optional[object]:
 
     # Check if semantic caching is enabled
     if not ENABLE_SEMANTIC_CACHE:
-        logger.info("[Cache] Semantic caching is disabled (ENABLE_SEMANTIC_CACHE=false)")
+        logger.info(
+            "[Cache] Semantic caching is disabled (ENABLE_SEMANTIC_CACHE=false)"
+        )
         _cache_initialized = True
         return None
 
@@ -49,14 +52,13 @@ def setup_semantic_cache() -> Optional[object]:
 
         # Import Redis and LangChain caching modules
         import redis
-        from langchain_core.globals import set_llm_cache
         from langchain_community.cache import RedisSemanticCache
         from langchain_openai import OpenAIEmbeddings
 
         # Test Redis connection
         redis_client = redis.from_url(REDIS_URL)
         redis_client.ping()
-        logger.info("[Cache] ✅ Redis connection successful")
+        logger.info("[Cache] Redis connection successful")
 
         # Set up embeddings for semantic similarity
         # Use OpenAI embeddings if available, otherwise log warning
@@ -78,12 +80,12 @@ def setup_semantic_cache() -> Optional[object]:
         _semantic_cache = RedisSemanticCache(
             redis_url=REDIS_URL,
             embedding=embeddings,
-            score_threshold=SEMANTIC_SIMILARITY_THRESHOLD
+            score_threshold=SEMANTIC_SIMILARITY_THRESHOLD,
         )
 
         # Note: Cache is NOT set globally here to avoid cache collisions
         # It will be set temporarily only for intent detection
-        logger.info("[Cache] ✅ Semantic cache instance created successfully")
+        logger.info("[Cache] Semantic cache instance created successfully")
         logger.info("[Cache] Cache will be used selectively for intent detection only")
         _cache_initialized = True
 
@@ -118,13 +120,11 @@ def get_cache_stats() -> dict:
         Dictionary with cache stats
     """
     if not _semantic_cache:
-        return {
-            "enabled": False,
-            "status": "disabled or unavailable"
-        }
+        return {"enabled": False, "status": "disabled or unavailable"}
 
     try:
         import redis
+
         redis_client = redis.from_url(REDIS_URL)
         info = redis_client.info("stats")
 
@@ -134,15 +134,11 @@ def get_cache_stats() -> dict:
             "redis_connected": True,
             "keyspace_hits": info.get("keyspace_hits", 0),
             "keyspace_misses": info.get("keyspace_misses", 0),
-            "total_commands": info.get("total_commands_processed", 0)
+            "total_commands": info.get("total_commands_processed", 0),
         }
     except Exception as e:
         logger.error(f"[Cache] Error getting cache stats: {e}")
-        return {
-            "enabled": True,
-            "status": "error",
-            "error": str(e)
-        }
+        return {"enabled": True, "status": "error", "error": str(e)}
 
 
 def clear_semantic_cache() -> bool:
@@ -158,6 +154,7 @@ def clear_semantic_cache() -> bool:
 
     try:
         import redis
+
         redis_client = redis.from_url(REDIS_URL)
         redis_client.flushdb()
         logger.info("[Cache] ✅ Semantic cache cleared successfully")
