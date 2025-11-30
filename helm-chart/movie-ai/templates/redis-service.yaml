@@ -1,0 +1,19 @@
+{{- if .Values.redis.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "movie-ai.redis.fullname" . }}
+  labels:
+    {{- include "movie-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  type: {{ .Values.redis.service.type }}
+  ports:
+  - port: {{ .Values.redis.service.port }}
+    targetPort: redis
+    protocol: TCP
+    name: redis
+  selector:
+    {{- include "movie-ai.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+{{- end }}

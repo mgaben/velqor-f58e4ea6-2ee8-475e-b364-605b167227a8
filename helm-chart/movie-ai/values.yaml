@@ -1,0 +1,206 @@
+# Default values for movie-ai
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# Global settings
+global:
+    imagePullSecrets: []
+
+# Movie AI API Configuration
+movieApi:
+    replicaCount: 1
+
+    image:
+        repository: movie-ai-api
+        pullPolicy: IfNotPresent
+        tag: "latest"
+
+    service:
+        type: ClusterIP
+        port: 8000
+        targetPort: 8000
+
+    ingress:
+        enabled: false
+        className: "nginx"
+        annotations: {}
+            # cert-manager.io/cluster-issuer: "letsencrypt-prod"
+        hosts:
+            - host: movie-ai.local
+              paths:
+                  - path: /
+                    pathType: Prefix
+        tls: []
+        #  - secretName: movie-ai-tls
+        #    hosts:
+        #      - movie-ai.local
+
+    # Environment variables
+    env:
+        # LLM Provider: openai or ollama
+        LLM_PROVIDER: openai
+        OPENAI_MODEL: gpt-3.5-turbo
+        OLLAMA_BASE_URL: http://localhost:11434
+        OLLAMA_MODEL: llama2
+
+        # Logging
+        LOG_LEVEL: INFO
+        LOG_FORMAT_JSON: "true"
+        SERVICE_NAME: movie_ai_api
+
+        # Semantic Caching
+        ENABLE_SEMANTIC_CACHE: "true"
+        CACHE_TTL: "3600"
+        SEMANTIC_SIMILARITY_THRESHOLD: "0.99"
+
+    # Secrets (use Kubernetes secrets)
+    secrets:
+        # Set your OpenAI API key here or via external secret
+        openaiApiKey: ""
+
+    resources:
+        limits:
+            cpu: 1000m
+            memory: 1Gi
+        requests:
+            cpu: 500m
+            memory: 512Mi
+
+    persistence:
+        enabled: true
+        storageClass: ""
+        accessMode: ReadWriteOnce
+        size: 1Gi
+        mountPath: /app/data
+
+    healthCheck:
+        livenessProbe:
+            httpGet:
+                path: /api/health
+                port: 8000
+            initialDelaySeconds: 40
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+        readinessProbe:
+            httpGet:
+                path: /api/health
+                port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+# Redis Stack Configuration
+redis:
+    enabled: true
+    image:
+        repository: redis/redis-stack-server
+        tag: 7.2.0-v11
+        pullPolicy: IfNotPresent
+
+    service:
+        type: ClusterIP
+        port: 6379
+
+    persistence:
+        enabled: true
+        storageClass: ""
+        accessMode: ReadWriteOnce
+        size: 5Gi
+
+    resources:
+        limits:
+            cpu: 500m
+            memory: 512Mi
+        requests:
+            cpu: 250m
+            memory: 256Mi
+
+# OpenSearch Configuration
+opensearch:
+    enabled: true
+    image:
+        repository: opensearchproject/opensearch
+        tag: 2.11.1
+        pullPolicy: IfNotPresent
+
+    service:
+        type: ClusterIP
+        httpPort: 9200
+        transportPort: 9600
+
+    env:
+        discoveryType: single-node
+        disableSecurity: "true" # Enable security in production
+        javaOpts: "-Xms512m -Xmx512m"
+
+    persistence:
+        enabled: true
+        storageClass: ""
+        accessMode: ReadWriteOnce
+        size: 10Gi
+
+    resources:
+        limits:
+            cpu: 1000m
+            memory: 1Gi
+        requests:
+            cpu: 500m
+            memory: 512Mi
+
+# OpenSearch Dashboards Configuration
+opensearchDashboards:
+    enabled: true
+    image:
+        repository: opensearchproject/opensearch-dashboards
+        tag: 2.11.1
+        pullPolicy: IfNotPresent
+
+    service:
+        type: ClusterIP
+        port: 5601
+
+    env:
+        disableSecurity: "true" # Enable security in production
+
+    resources:
+        limits:
+            cpu: 500m
+            memory: 512Mi
+        requests:
+            cpu: 250m
+            memory: 256Mi
+
+# Fluent Bit Configuration
+fluentBit:
+    enabled: true
+    image:
+        repository: fluent/fluent-bit
+        tag: 2.2.2
+        pullPolicy: IfNotPresent
+
+    service:
+        type: ClusterIP
+        port: 24224
+
+    config:
+        flushSeconds: 5
+        logLevel: info
+
+    resources:
+        limits:
+            cpu: 200m
+            memory: 256Mi
+        requests:
+            cpu: 100m
+            memory: 128Mi
+
+# Node selector for pod assignment
+nodeSelector: {}
+
+# Tolerations for pod assignment
+tolerations: []
+
+# Affinity for pod assignment
+affinity: {}

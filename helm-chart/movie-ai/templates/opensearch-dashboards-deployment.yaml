@@ -1,0 +1,52 @@
+{{- if .Values.opensearchDashboards.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "movie-ai.fullname" . }}-dashboards
+  labels:
+    {{- include "movie-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: dashboards
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "movie-ai.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: dashboards
+  template:
+    metadata:
+      labels:
+        {{- include "movie-ai.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: dashboards
+    spec:
+      containers:
+      - name: dashboards
+        image: "{{ .Values.opensearchDashboards.image.repository }}:{{ .Values.opensearchDashboards.image.tag }}"
+        imagePullPolicy: {{ .Values.opensearchDashboards.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: 5601
+          protocol: TCP
+        env:
+        - name: OPENSEARCH_HOSTS
+          value: "http://{{ include "movie-ai.opensearch.fullname" . }}:9200"
+        - name: DISABLE_SECURITY_DASHBOARDS_PLUGIN
+          value: {{ .Values.opensearchDashboards.env.disableSecurity | quote }}
+        livenessProbe:
+          httpGet:
+            path: /api/status
+            port: 5601
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 5
+        readinessProbe:
+          httpGet:
+            path: /api/status
+            port: 5601
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 5
+        resources:
+          {{- toYaml .Values.opensearchDashboards.resources | nindent 10 }}
+{{- end }}

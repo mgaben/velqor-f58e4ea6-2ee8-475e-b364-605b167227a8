@@ -1,0 +1,42 @@
+{{- if .Values.fluentBit.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "movie-ai.fluentbit.fullname" . }}
+  labels:
+    {{- include "movie-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: fluent-bit
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "movie-ai.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: fluent-bit
+  template:
+    metadata:
+      labels:
+        {{- include "movie-ai.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: fluent-bit
+    spec:
+      containers:
+      - name: fluent-bit
+        image: "{{ .Values.fluentBit.image.repository }}:{{ .Values.fluentBit.image.tag }}"
+        imagePullPolicy: {{ .Values.fluentBit.image.pullPolicy }}
+        ports:
+        - name: forward
+          containerPort: 24224
+          protocol: TCP
+        volumeMounts:
+        - name: config
+          mountPath: /fluent-bit/etc/fluent-bit.conf
+          subPath: fluent-bit.conf
+        - name: config
+          mountPath: /fluent-bit/etc/parsers.conf
+          subPath: parsers.conf
+        resources:
+          {{- toYaml .Values.fluentBit.resources | nindent 10 }}
+      volumes:
+      - name: config
+        configMap:
+          name: {{ include "movie-ai.fluentbit.fullname" . }}-config
+{{- end }}

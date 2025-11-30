@@ -1,0 +1,98 @@
+# Development values for movie-ai
+# Minimal resource requirements for local development
+
+movieApi:
+  replicaCount: 1
+
+  image:
+    repository: movie-ai-api
+    tag: "latest"
+    pullPolicy: Never  # Use local image
+
+  service:
+    type: NodePort
+    port: 8000
+
+  ingress:
+    enabled: false
+
+  env:
+    LLM_PROVIDER: openai
+    OPENAI_MODEL: gpt-3.5-turbo
+    LOG_LEVEL: DEBUG
+    ENABLE_SEMANTIC_CACHE: "true"
+    SEMANTIC_SIMILARITY_THRESHOLD: "0.90"
+
+  secrets:
+    openaiApiKey: "sk-your-dev-key-here"
+
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+  persistence:
+    enabled: false  # Use emptyDir for dev
+
+redis:
+  enabled: true
+
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+  persistence:
+    enabled: false
+
+opensearch:
+  enabled: true
+
+  env:
+    disableSecurity: "true"
+    javaOpts: "-Xms256m -Xmx256m"
+
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+  persistence:
+    enabled: false
+
+opensearchDashboards:
+  enabled: true
+
+  env:
+    disableSecurity: "true"
+
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+fluentBit:
+  enabled: true
+
+  config:
+    logLevel: debug
+
+  resources:
+    limits:
+      cpu: 100m
+      memory: 128Mi
+    requests:
+      cpu: 50m
+      memory: 64Mi

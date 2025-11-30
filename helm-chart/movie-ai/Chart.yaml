@@ -1,0 +1,17 @@
+apiVersion: v2
+name: movie-ai
+description: A Helm chart for Movie AI API with Redis, OpenSearch, and Fluent Bit
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - movie
+  - ai
+  - api
+  - llm
+  - langgraph
+maintainers:
+  - name: Movie AI Team
+home: https://github.com/yourusername/movie-ai-api
+sources:
+  - https://github.com/yourusername/movie-ai-api

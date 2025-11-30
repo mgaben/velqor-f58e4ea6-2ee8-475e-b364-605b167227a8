@@ -1,0 +1,19 @@
+{{- if .Values.fluentBit.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "movie-ai.fluentbit.fullname" . }}
+  labels:
+    {{- include "movie-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: fluent-bit
+spec:
+  type: {{ .Values.fluentBit.service.type }}
+  ports:
+  - port: {{ .Values.fluentBit.service.port }}
+    targetPort: forward
+    protocol: TCP
+    name: forward
+  selector:
+    {{- include "movie-ai.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: fluent-bit
+{{- end }}

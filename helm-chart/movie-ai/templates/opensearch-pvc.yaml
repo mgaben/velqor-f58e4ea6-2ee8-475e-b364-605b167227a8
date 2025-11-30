@@ -1,0 +1,18 @@
+{{- if and .Values.opensearch.enabled .Values.opensearch.persistence.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "movie-ai.opensearch.fullname" . }}-data
+  labels:
+    {{- include "movie-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: opensearch
+spec:
+  accessModes:
+    - {{ .Values.opensearch.persistence.accessMode }}
+  {{- if .Values.opensearch.persistence.storageClass }}
+  storageClassName: {{ .Values.opensearch.persistence.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.opensearch.persistence.size }}
+{{- end }}

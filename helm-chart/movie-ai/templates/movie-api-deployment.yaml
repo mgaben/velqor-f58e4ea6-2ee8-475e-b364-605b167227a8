@@ -1,0 +1,113 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "movie-ai.fullname" . }}-api
+  labels:
+    {{- include "movie-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  replicas: {{ .Values.movieApi.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "movie-ai.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      labels:
+        {{- include "movie-ai.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: api
+    spec:
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+      - name: movie-api
+        image: "{{ .Values.movieApi.image.repository }}:{{ .Values.movieApi.image.tag }}"
+        imagePullPolicy: {{ .Values.movieApi.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: {{ .Values.movieApi.service.targetPort }}
+          protocol: TCP
+        env:
+        # LLM Configuration
+        - name: LLM_PROVIDER
+          value: {{ .Values.movieApi.env.LLM_PROVIDER | quote }}
+        - name: OPENAI_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "movie-ai.fullname" . }}-secrets
+              key: openai-api-key
+        - name: OPENAI_MODEL
+          value: {{ .Values.movieApi.env.OPENAI_MODEL | quote }}
+        - name: OLLAMA_BASE_URL
+          value: {{ .Values.movieApi.env.OLLAMA_BASE_URL | quote }}
+        - name: OLLAMA_MODEL
+          value: {{ .Values.movieApi.env.OLLAMA_MODEL | quote }}
+
+        # Logging
+        - name: LOG_LEVEL
+          value: {{ .Values.movieApi.env.LOG_LEVEL | quote }}
+        - name: LOG_FORMAT_JSON
+          value: {{ .Values.movieApi.env.LOG_FORMAT_JSON | quote }}
+        - name: SERVICE_NAME
+          value: {{ .Values.movieApi.env.SERVICE_NAME | quote }}
+
+        # Redis Configuration
+        - name: REDIS_HOST
+          value: {{ include "movie-ai.redis.fullname" . }}
+        - name: REDIS_PORT
+          value: "6379"
+        - name: REDIS_DB
+          value: "0"
+        - name: REDIS_URL
+          value: "redis://{{ include "movie-ai.redis.fullname" . }}:6379/0"
+
+        # Semantic Caching
+        - name: ENABLE_SEMANTIC_CACHE
+          value: {{ .Values.movieApi.env.ENABLE_SEMANTIC_CACHE | quote }}
+        - name: CACHE_TTL
+          value: {{ .Values.movieApi.env.CACHE_TTL | quote }}
+        - name: SEMANTIC_SIMILARITY_THRESHOLD
+          value: {{ .Values.movieApi.env.SEMANTIC_SIMILARITY_THRESHOLD | quote }}
+
+        {{- if .Values.movieApi.persistence.enabled }}
+        volumeMounts:
+        - name: data
+          mountPath: {{ .Values.movieApi.persistence.mountPath }}
+        {{- end }}
+
+        {{- if .Values.movieApi.healthCheck.livenessProbe }}
+        livenessProbe:
+          {{- toYaml .Values.movieApi.healthCheck.livenessProbe | nindent 10 }}
+        {{- end }}
+
+        {{- if .Values.movieApi.healthCheck.readinessProbe }}
+        readinessProbe:
+          {{- toYaml .Values.movieApi.healthCheck.readinessProbe | nindent 10 }}
+        {{- end }}
+
+        resources:
+          {{- toYaml .Values.movieApi.resources | nindent 10 }}
+
+      {{- if .Values.movieApi.persistence.enabled }}
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: {{ include "movie-ai.fullname" . }}-api-data
+      {{- end }}
+
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

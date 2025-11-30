@@ -1,0 +1,41 @@
+{{- if .Values.movieApi.ingress.enabled -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "movie-ai.fullname" . }}
+  labels:
+    {{- include "movie-ai.labels" . | nindent 4 }}
+  {{- with .Values.movieApi.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if .Values.movieApi.ingress.className }}
+  ingressClassName: {{ .Values.movieApi.ingress.className }}
+  {{- end }}
+  {{- if .Values.movieApi.ingress.tls }}
+  tls:
+    {{- range .Values.movieApi.ingress.tls }}
+    - hosts:
+        {{- range .hosts }}
+        - {{ . | quote }}
+        {{- end }}
+      secretName: {{ .secretName }}
+    {{- end }}
+  {{- end }}
+  rules:
+    {{- range .Values.movieApi.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          {{- range .paths }}
+          - path: {{ .path }}
+            pathType: {{ .pathType }}
+            backend:
+              service:
+                name: {{ include "movie-ai.fullname" $ }}-api
+                port:
+                  number: {{ $.Values.movieApi.service.port }}
+          {{- end }}
+    {{- end }}
+{{- end }}

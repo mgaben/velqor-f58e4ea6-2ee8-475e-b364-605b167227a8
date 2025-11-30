@@ -1,0 +1,23 @@
+{{- if .Values.opensearch.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "movie-ai.opensearch.fullname" . }}
+  labels:
+    {{- include "movie-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: opensearch
+spec:
+  type: {{ .Values.opensearch.service.type }}
+  ports:
+  - port: {{ .Values.opensearch.service.httpPort }}
+    targetPort: http
+    protocol: TCP
+    name: http
+  - port: {{ .Values.opensearch.service.transportPort }}
+    targetPort: transport
+    protocol: TCP
+    name: transport
+  selector:
+    {{- include "movie-ai.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: opensearch
+{{- end }}

@@ -1,0 +1,75 @@
+{{- if .Values.opensearch.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "movie-ai.opensearch.fullname" . }}
+  labels:
+    {{- include "movie-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: opensearch
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "movie-ai.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: opensearch
+  template:
+    metadata:
+      labels:
+        {{- include "movie-ai.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: opensearch
+    spec:
+      containers:
+      - name: opensearch
+        image: "{{ .Values.opensearch.image.repository }}:{{ .Values.opensearch.image.tag }}"
+        imagePullPolicy: {{ .Values.opensearch.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: 9200
+          protocol: TCP
+        - name: transport
+          containerPort: 9600
+          protocol: TCP
+        env:
+        - name: discovery.type
+          value: {{ .Values.opensearch.env.discoveryType }}
+        - name: bootstrap.memory_lock
+          value: "true"
+        - name: OPENSEARCH_JAVA_OPTS
+          value: {{ .Values.opensearch.env.javaOpts | quote }}
+        - name: DISABLE_SECURITY_PLUGIN
+          value: {{ .Values.opensearch.env.disableSecurity | quote }}
+        {{- if .Values.opensearch.persistence.enabled }}
+        volumeMounts:
+        - name: data
+          mountPath: /usr/share/opensearch/data
+        {{- end }}
+        securityContext:
+          capabilities:
+            add:
+            - IPC_LOCK
+            - SYS_RESOURCE
+        livenessProbe:
+          httpGet:
+            path: /_cluster/health
+            port: 9200
+          initialDelaySeconds: 60
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 5
+        readinessProbe:
+          httpGet:
+            path: /_cluster/health
+            port: 9200
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 5
+        resources:
+          {{- toYaml .Values.opensearch.resources | nindent 10 }}
+      {{- if .Values.opensearch.persistence.enabled }}
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: {{ include "movie-ai.opensearch.fullname" . }}-data
+      {{- end }}
+{{- end }}

@@ -1,0 +1,97 @@
+🎬 Movie AI API has been deployed!
+
+📋 Release Information:
+  Name:      {{ .Release.Name }}
+  Namespace: {{ .Release.Namespace }}
+  Version:   {{ .Chart.Version }}
+
+🚀 Services deployed:
+  ✓ Movie AI API
+{{- if .Values.redis.enabled }}
+  ✓ Redis Stack (with RediSearch)
+{{- end }}
+{{- if .Values.opensearch.enabled }}
+  ✓ OpenSearch
+{{- end }}
+{{- if .Values.opensearchDashboards.enabled }}
+  ✓ OpenSearch Dashboards
+{{- end }}
+{{- if .Values.fluentBit.enabled }}
+  ✓ Fluent Bit
+{{- end }}
+
+📊 Access your application:
+
+{{- if .Values.movieApi.ingress.enabled }}
+{{- range .Values.movieApi.ingress.hosts }}
+
+  1. Movie AI API (via Ingress):
+     URL: http{{ if $.Values.movieApi.ingress.tls }}s{{ end }}://{{ .host }}
+     API Docs: http{{ if $.Values.movieApi.ingress.tls }}s{{ end }}://{{ .host }}/docs
+{{- end }}
+{{- else }}
+
+  1. Movie AI API (via Port Forward):
+
+     kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "movie-ai.fullname" . }}-api {{ .Values.movieApi.service.port }}:{{ .Values.movieApi.service.port }}
+
+     Then access:
+     - API: http://localhost:{{ .Values.movieApi.service.port }}
+     - API Docs: http://localhost:{{ .Values.movieApi.service.port }}/docs
+{{- end }}
+
+{{- if .Values.opensearchDashboards.enabled }}
+
+  2. OpenSearch Dashboards (Logs):
+
+     kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "movie-ai.fullname" . }}-dashboards {{ .Values.opensearchDashboards.service.port }}:{{ .Values.opensearchDashboards.service.port }}
+
+     Then open: http://localhost:{{ .Values.opensearchDashboards.service.port }}
+
+     💡 Create index pattern: movie-ai-*
+{{- end }}
+
+🔍 Useful commands:
+
+  # Check pod status
+  kubectl get pods -n {{ .Release.Namespace }}
+
+  # View API logs
+  kubectl logs -n {{ .Release.Namespace }} -l app.kubernetes.io/component=api -f
+
+  # Check Redis connection
+  kubectl exec -n {{ .Release.Namespace }} -it {{ include "movie-ai.redis.fullname" . }}-<pod-id> -- redis-cli ping
+
+{{- if .Values.opensearch.enabled }}
+
+  # Check OpenSearch health
+  kubectl exec -n {{ .Release.Namespace }} {{ include "movie-ai.opensearch.fullname" . }}-<pod-id> -- curl localhost:9200/_cluster/health
+{{- end }}
+
+⚙️  Configuration:
+
+  LLM Provider:     {{ .Values.movieApi.env.LLM_PROVIDER }}
+  Semantic Cache:   {{ .Values.movieApi.env.ENABLE_SEMANTIC_CACHE }}
+  Cache Threshold:  {{ .Values.movieApi.env.SEMANTIC_SIMILARITY_THRESHOLD }}
+
+{{- if not .Values.movieApi.secrets.openaiApiKey }}
+
+⚠️  WARNING: OpenAI API key not set!
+
+   Update your values file with:
+
+   movieApi:
+     secrets:
+       openaiApiKey: "sk-your-key-here"
+
+   Then upgrade:
+   helm upgrade {{ .Release.Name }} ./helm-chart/movie-ai --values your-values.yaml
+{{- end }}
+
+📚 Documentation:
+  https://github.com/yourusername/movie-ai-api
+
+🐛 Issues & Support:
+  https://github.com/yourusername/movie-ai-api/issues
+
+Happy movie searching! 🍿
