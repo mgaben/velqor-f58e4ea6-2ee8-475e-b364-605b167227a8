@@ -21,6 +21,7 @@ services:
         build:
             context: .
             dockerfile: Dockerfile
+        image: movie-ai-api:latest
         container_name: movie-ai-api
         ports:
             - "8000:8000"
@@ -80,7 +81,7 @@ services:
             - discovery.type=single-node
             - bootstrap.memory_lock=true
             - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
-            - DISABLE_SECURITY_PLUGIN=true  # Disable for development (enable in production)
+            - DISABLE_SECURITY_PLUGIN=true # Disable for development (enable in production)
         ulimits:
             memlock:
                 soft: -1
@@ -96,7 +97,11 @@ services:
         networks:
             - movie-ai-network
         healthcheck:
-            test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+            test:
+                [
+                    "CMD-SHELL",
+                    "curl -f http://localhost:9200/_cluster/health || exit 1",
+                ]
             interval: 30s
             timeout: 10s
             retries: 5
@@ -110,14 +115,18 @@ services:
             - "5601:5601"
         environment:
             - OPENSEARCH_HOSTS=http://opensearch:9200
-            - DISABLE_SECURITY_DASHBOARDS_PLUGIN=true  # Disable for development
+            - DISABLE_SECURITY_DASHBOARDS_PLUGIN=true # Disable for development
         networks:
             - movie-ai-network
         depends_on:
             opensearch:
                 condition: service_healthy
         healthcheck:
-            test: ["CMD-SHELL", "curl -f http://localhost:5601/api/status || exit 1"]
+            test:
+                [
+                    "CMD-SHELL",
+                    "curl -f http://localhost:5601/api/status || exit 1",
+                ]
             interval: 30s
             timeout: 10s
             retries: 5

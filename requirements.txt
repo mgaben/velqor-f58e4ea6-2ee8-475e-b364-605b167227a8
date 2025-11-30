@@ -24,4 +24,4 @@ python-dotenv==1.2.1
 python-json-logger==4.0.0
 
 # Caching
-redis==7.1.0
+redis==5.2.0
